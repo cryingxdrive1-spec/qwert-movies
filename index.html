@@ -292,7 +292,7 @@ footer{color:var(--muted)}
   </div>
 </main>
 
-<footer>Qwert Movies · made by <b>@cryinglegendyt</b><br><span style="opacity:.75">Version 6.3</span></footer>
+<footer>Qwert Movies · made by <b>@cryinglegendyt</b><br><span style="opacity:.75">Version 6.4</span></footer>
 
 <!-- detail -->
 <div class="overlay" id="detailOverlay" role="dialog" aria-modal="true">
@@ -681,7 +681,8 @@ async function startOwnPlayer(id){
      2) plain Drive download endpoints as backup */
   streamUrls = []; streamQualities = [];
   try{
-    const r = await fetch("/.netlify/functions/extract?id=" + encodeURIComponent(id));
+    let r = await fetch("/.netlify/functions/extract?id=" + encodeURIComponent(id)).catch(() => null);
+    if(!r || !r.ok) r = await fetch("/extract?id=" + encodeURIComponent(id));
     const data = await r.json();
     if(data && data.ok && Array.isArray(data.streams)){
       for(const s of data.streams){

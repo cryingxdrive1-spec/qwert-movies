@@ -292,7 +292,7 @@ footer{color:var(--muted)}
   </div>
 </main>
 
-<footer>Qwert Movies · made by <b>@cryinglegendyt</b><br><span style="opacity:.75">Version 6.9</span></footer>
+<footer>Qwert Movies · made by <b>@cryinglegendyt</b><br><span style="opacity:.75">Version 7.0</span></footer>
 
 <!-- detail -->
 <div class="overlay" id="detailOverlay" role="dialog" aria-modal="true">
@@ -668,7 +668,8 @@ function openPlayer(movie){
   currentMovie = movie;
   $("playerTitle").textContent = movie.title;
   openOverlay("playerOverlay");
-  startOwnPlayer(id);
+  /* Drive player only for now — own Qwert Player engine returns tomorrow */
+  startDrivePlayer(id, false);
 }
 async function startOwnPlayer(id){
   streamAttempt = 0;

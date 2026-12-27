@@ -292,7 +292,7 @@ footer{color:var(--muted)}
   </div>
 </main>
 
-<footer>Qwert Movies · made by <b>@cryinglegendyt</b><br><span style="opacity:.75">Version 6.7</span></footer>
+<footer>Qwert Movies · made by <b>@cryinglegendyt</b><br><span style="opacity:.75">Version 6.8</span></footer>
 
 <!-- detail -->
 <div class="overlay" id="detailOverlay" role="dialog" aria-modal="true">
@@ -704,11 +704,25 @@ function tryStream(id){
   video.load();
   const p = video.play();
   if(p) p.catch(() => { /* autoplay may need a tap; controls are visible */ });
+  video.onerror = () => {
+    if(video.readyState < 1 && streamAttempt < streamUrls.length){ streamAttempt++; tryStream(id); }
+  };
+  video.onloadedmetadata = () => {
+    clearTimeout(streamTimer); hideLoading();
+    const saved = parseFloat(localStorage.getItem("qm-pos-" + id) || "0");
+    if(saved > 10 && video.duration && saved < video.duration - 15){
+      video.currentTime = saved;
+      toast("Resumed from " + fmtTime(saved));
+    }
+  };
+  video.ontimeupdate = () => {
+    if(video.currentTime > 5) localStorage.setItem("qm-pos-" + id, String(Math.floor(video.currentTime)));
+  };
   /* if no playable metadata arrives in time, Google is serving a
      warning/quota page instead of video — move on */
   streamTimer = setTimeout(() => {
     if(video.readyState < 1){ streamAttempt++; tryStream(id); }
-  }, 14000);
+  }, 45000);
 }
 function startDrivePlayer(id, automatic){
   clearTimeout(streamTimer);

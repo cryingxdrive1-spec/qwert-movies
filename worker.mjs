@@ -186,6 +186,8 @@ async function handleStream(req) {
     if (v) out.set(h, v);
   }
   if (!out.has("accept-ranges")) out.set("accept-ranges", "bytes");
+  out.set("content-disposition", "inline");
+  out.set("cache-control", "private, no-store");
   return new Response(res.body, { status: res.status, headers: out });
 }
 

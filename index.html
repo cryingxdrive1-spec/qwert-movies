@@ -292,7 +292,7 @@ footer{color:var(--muted)}
   </div>
 </main>
 
-<footer>Qwert Movies · made by <b>@cryinglegendyt</b><br><span style="opacity:.75">Version 6.6</span></footer>
+<footer>Qwert Movies · made by <b>@cryinglegendyt</b><br><span style="opacity:.75">Version 6.7</span></footer>
 
 <!-- detail -->
 <div class="overlay" id="detailOverlay" role="dialog" aria-modal="true">
@@ -700,7 +700,7 @@ function tryStream(id){
   if(streamAttempt >= streamUrls.length){ startDrivePlayer(id, true); return; }
   showLoading(streamAttempt === 0 ? "Extracting video stream…" : "Trying another stream…");
   clearTimeout(streamTimer);
-  video.src = streamUrls[streamAttempt];
+  video.src = "/stream?u=" + encodeURIComponent(streamUrls[streamAttempt]);
   video.load();
   const p = video.play();
   if(p) p.catch(() => { /* autoplay may need a tap; controls are visible */ });

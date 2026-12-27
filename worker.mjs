@@ -169,10 +169,31 @@ async function handleExtract(req) {
   return Response.json({ ok: streams.length > 0, streams });
 };
 
+async function handleStream(req) {
+  const u = new URL(req.url).searchParams.get("u") || "";
+  let target;
+  try { target = new URL(u); } catch { return new Response("bad url", { status: 400 }); }
+  const host = target.hostname;
+  const allowed = host.endsWith(".googlevideo.com") || host === "drive.usercontent.google.com" || host === "docs.google.com" || host === "drive.google.com";
+  if (!allowed) return new Response("host not allowed", { status: 403 });
+  const headers = { "User-Agent": UA };
+  const range = req.headers.get("Range");
+  if (range) headers["Range"] = range;
+  const res = await fetch(target.toString(), { headers, redirect: "follow" });
+  const out = new Headers();
+  for (const h of ["content-type", "content-length", "content-range", "accept-ranges"]) {
+    const v = res.headers.get(h);
+    if (v) out.set(h, v);
+  }
+  if (!out.has("accept-ranges")) out.set("accept-ranges", "bytes");
+  return new Response(res.body, { status: res.status, headers: out });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === "/extract") return handleExtract(req);
+    if (url.pathname === "/stream") return handleStream(req);
     return env.ASSETS.fetch(req);
   }
 };

@@ -292,7 +292,7 @@ footer{color:var(--muted)}
   </div>
 </main>
 
-<footer>Qwert Movies · made by <b>@cryinglegendyt</b><br><span style="opacity:.75">Version 6.8</span></footer>
+<footer>Qwert Movies · made by <b>@cryinglegendyt</b><br><span style="opacity:.75">Version 6.9</span></footer>
 
 <!-- detail -->
 <div class="overlay" id="detailOverlay" role="dialog" aria-modal="true">
@@ -718,6 +718,25 @@ function tryStream(id){
   video.ontimeupdate = () => {
     if(video.currentTime > 5) localStorage.setItem("qm-pos-" + id, String(Math.floor(video.currentTime)));
   };
+  /* Qwert Plus-style stall recovery: if buffering stalls, re-extract a
+     fresh stream and resume at the same position instead of dying. */
+  let stallTimer = null;
+  window.__stallRetries = window.__stallRetries || 0;
+  const armStall = () => {
+    clearTimeout(stallTimer);
+    stallTimer = setTimeout(async () => {
+      if(video.paused || video.ended || window.__stallRetries >= 3) return;
+      window.__stallRetries++;
+      const pos = video.currentTime;
+      showLoading("Buffer ruk gaya — fresh stream la raha hai…");
+      await startOwnPlayer(id);
+      const seekBack = () => { try{ video.currentTime = pos; }catch(e){} video.removeEventListener("loadedmetadata", seekBack); };
+      video.addEventListener("loadedmetadata", seekBack);
+    }, 12000);
+  };
+  video.onwaiting = armStall;
+  video.onstalled = armStall;
+  video.onplaying = () => { clearTimeout(stallTimer); hideLoading(); };
   /* if no playable metadata arrives in time, Google is serving a
      warning/quota page instead of video — move on */
   streamTimer = setTimeout(() => {

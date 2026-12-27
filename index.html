@@ -292,7 +292,7 @@ footer{color:var(--muted)}
   </div>
 </main>
 
-<footer>Qwert Movies · made by <b>@cryinglegendyt</b><br><span style="opacity:.75">Version 6.5</span></footer>
+<footer>Qwert Movies · made by <b>@cryinglegendyt</b><br><span style="opacity:.75">Version 6.6</span></footer>
 
 <!-- detail -->
 <div class="overlay" id="detailOverlay" role="dialog" aria-modal="true">
@@ -690,7 +690,8 @@ async function startOwnPlayer(id){
         streamQualities.push(s.quality ? s.quality + "p" : "Direct");
       }
     }
-  }catch(e){ /* extractor unavailable — backups below still apply */ }
+    window.__extractDebug = (data && data.debug) ? data.debug.join(" | ") : ("streams " + streamUrls.length);
+  }catch(e){ window.__extractDebug = "extract error " + (e && e.message); }
   for(const u of directStreamUrls(id)){ streamUrls.push(u); streamQualities.push("Direct"); }
   buildQualityMenu();
   if(currentMovie && driveFileId(currentMovie.driveLink) === id) tryStream(id);
@@ -719,7 +720,7 @@ function startDrivePlayer(id, automatic){
   frame.classList.remove("hidden");
   frame.src = driveEmbedUrl(id);
   $("playerMode").textContent = "Drive Player";
-  if(automatic) toast("Direct stream nahi mila is file ke liye — Drive player khul gaya hai.");
+  if(automatic) toast("Direct stream nahi mila — Drive player khul gaya hai. " + String(window.__extractDebug || "").slice(0, 240));
 }
 $("btnDrivePlayer").onclick = () => {
   if(currentMovie) startDrivePlayer(driveFileId(currentMovie.driveLink), false);

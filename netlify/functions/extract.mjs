@@ -38,6 +38,7 @@ function parseStreams(html) {
 
 function makeJar() {
   const jar = new Map();
+  const debug = [];
   return {
     absorb(res) {
       const raw = res.headers.getSetCookie ? res.headers.getSetCookie() : [];

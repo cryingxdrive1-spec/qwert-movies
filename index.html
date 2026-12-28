@@ -292,7 +292,7 @@ footer{color:var(--muted)}
   </div>
 </main>
 
-<footer>Qwert Movies · made by <b>@cryinglegendyt</b><br><span style="opacity:.75">Version 7.0</span></footer>
+<footer>Qwert Movies · made by <b>@cryinglegendyt</b><br><span style="opacity:.75">Version 7.1</span></footer>
 
 <!-- detail -->
 <div class="overlay" id="detailOverlay" role="dialog" aria-modal="true">
@@ -668,8 +668,8 @@ function openPlayer(movie){
   currentMovie = movie;
   $("playerTitle").textContent = movie.title;
   openOverlay("playerOverlay");
-  /* Drive player only for now — own Qwert Player engine returns tomorrow */
-  startDrivePlayer(id, false);
+  /* Own Qwert Player first; Drive player stays one tap away + auto-fallback */
+  startOwnPlayer(id);
 }
 async function startOwnPlayer(id){
   streamAttempt = 0;
@@ -686,7 +686,11 @@ async function startOwnPlayer(id){
     if(!r || !r.ok) r = await fetch("/extract?id=" + encodeURIComponent(id));
     const data = await r.json();
     if(data && data.ok && Array.isArray(data.streams)){
-      for(const s of data.streams){
+      /* Heavy movies buffer badly at the top rendition: start at 720p
+         (or the best at/under it), keep higher qualities in the menu. */
+      const rank = q => (q && q <= 720) ? 1000 - q : (q ? q : 5000);
+      const ordered = [...data.streams].sort((a,b) => rank(a.quality) - rank(b.quality));
+      for(const s of ordered){
         streamUrls.push(s.url);
         streamQualities.push(s.quality ? s.quality + "p" : "Direct");
       }
@@ -729,6 +733,16 @@ function tryStream(id){
       if(video.paused || video.ended || window.__stallRetries >= 3) return;
       window.__stallRetries++;
       const pos = video.currentTime;
+      /* first try a lighter quality at the same position */
+      const curQ = parseInt(streamQualities[streamAttempt]) || 0;
+      let lower = -1, lowerQ = 0;
+      streamQualities.forEach((q,i) => { const n = parseInt(q) || 0;
+        if(curQ && n && n < curQ && n > lowerQ){ lower = i; lowerQ = n; } });
+      if(lower >= 0){
+        showLoading("Buffer ruk gaya — " + lowerQ + "p par switch kar raha hai…");
+        switchStream(lower);
+        return;
+      }
       showLoading("Buffer ruk gaya — fresh stream la raha hai…");
       await startOwnPlayer(id);
       const seekBack = () => { try{ video.currentTime = pos; }catch(e){} video.removeEventListener("loadedmetadata", seekBack); };
@@ -845,7 +859,7 @@ function buildQualityMenu(){
     menu.querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
     menu.classList.remove("open");
     showLoading("Switching quality…");
-    video.src = streamUrls[idx];
+    video.src = "/stream?u=" + encodeURIComponent(streamUrls[idx]);
     video.load();
     video.addEventListener("loadedmetadata", function once(){
       video.removeEventListener("loadedmetadata", once);
@@ -887,7 +901,7 @@ function switchStream(idx){
   streamAttempt = idx;
   $("btnQuality").textContent = streamQualities[idx] || "Auto";
   showLoading("Switching stream…");
-  video.src = streamUrls[idx]; video.load();
+  video.src = "/stream?u=" + encodeURIComponent(streamUrls[idx]); video.load();
   video.addEventListener("loadedmetadata", function once(){
     video.removeEventListener("loadedmetadata", once);
     video.currentTime = t;
